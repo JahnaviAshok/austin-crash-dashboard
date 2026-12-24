@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Austin serious crash dashboard</title>
+<meta name="description" content="An interactive look at serious road crashes in Austin since 2021: where, when, on which roads, and how far from emergency care.">
+<link rel="stylesheet" href="assets/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Serious crashes in Austin</h1>
+    <p class="lead">Crashes since 2021 where someone was killed or seriously hurt, and how far they were from emergency care.</p>
+    <p class="fresh" id="fresh" role="status"></p>
+  </div>
+</header>
+
+<div class="filters" id="filters">
+  <div class="wrap">
+    <label>Year <select id="fYear"></select></label>
+    <label>Who was hurt <select id="fMode"></select></label>
+    <label>Road <select id="fRoad"></select></label>
+    <button type="button" id="reset" class="reset">Reset</button>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="cards" id="cards" aria-label="Headline numbers"></section>
+  <p class="note" id="test"></p>
+
+  <section class="panel map-panel">
+    <div class="head">
+      <div><h2 id="mapTitle">Where</h2><p>Click a circle or a place to filter the page.</p></div>
+      <div class="seg" role="group" aria-label="What the map shows">
+        <button type="button" data-map="hot" aria-pressed="true">Hotspots</button>
+        <button type="button" data-map="all" aria-pressed="false">Every crash</button>
+      </div>
+    </div>
+    <div class="map-grid">
+      <div>
+        <div id="map" role="application" aria-label="Map of serious crashes and emergency hospitals"></div>
+        <div class="legend"><span class="ltitle">Straight-line distance to an ER</span><span><i style="background:var(--near)"></i>Under 2 miles</span><span><i style="background:var(--mid)"></i>2 to 4 miles</span><span><i style="background:var(--far)"></i>4 miles or more</span><span><i class="h">H</i>Emergency hospital</span></div>
+      </div>
+      <div class="places-box">
+        <table class="places">
+          <thead><tr><th>Hotspot</th><th class="n">Serious</th><th class="n">Killed</th><th class="n">Miles to ER</th><th><span class="sr">Links</span></th></tr></thead>
+          <tbody id="places"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="panel">
+      <div class="head"><div><h2>By year</h2><p id="yearSub"></p></div></div>
+      <div class="years" id="years"></div>
+      <div class="legend"><span><i style="background:var(--blue)"></i><span id="legA"></span></span><span><i style="background:var(--pale)"></i>Rest of the year</span></div>
+    </section>
+    <section class="panel">
+      <div class="head"><div><h2>Who was killed or seriously hurt</h2><p>People, not crashes</p></div></div>
+      <div class="bars" id="modes"></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="panel">
+      <div class="head">
+        <div><h2 id="roadTitle"></h2><p id="roadSub"></p></div>
+        <div class="seg" role="group" aria-label="How roads are compared">
+          <button type="button" data-road="count" aria-pressed="true">Total</button>
+          <button type="button" data-road="rate" aria-pressed="false">Per mile driven</button>
+        </div>
+      </div>
+      <div class="bars" id="roads"></div>
+      <button type="button" class="more" id="more"></button>
+    </section>
+    <section class="panel">
+      <div class="head"><div><h2>When they happen</h2><p>Serious crashes by day and time. Click a square, a day or a time.</p></div></div>
+      <div class="heat" id="heat"></div>
+      <h2 class="gap" id="rainTitle"></h2>
+      <p class="sub" id="rainSub"></p>
+      <div class="rain" id="rain"></div>
+    </section>
+  </div>
+
+  <section class="about">
+    <h2>What to know before using these numbers</h2>
+    <ul>
+      <li><b>Recent weeks are incomplete.</b> The city holds back about the last two weeks of crash records, and some reports arrive later.</li>
+      <li><b>Distance is a straight line</b> to the nearest emergency hospital, not a drive time. The data does not say which hospital treated anyone.</li>
+      <li><b>A hotspot is an intersection or road section with 5 or more serious crashes</b> since January 2021. That earns a closer look. It does not prove the road design is dangerous.</li>
+      <li><b>Per mile driven</b> uses the state’s traffic volumes for all vehicles. Some street counts date from 2020. It says nothing about how many people walk or cycle.</li>
+      <li><b>Rain</b> is the daily total at Austin airport. It cannot show whether the road was wet when a crash happened.</li>
+    </ul>
+    <p class="src">Data: <a href="https://data.austintexas.gov/d/y2wy-tgr5">City of Austin crash records</a>, <a href="https://data.cms.gov/provider-data/dataset/xubh-q36u">Medicare hospital list</a>, Texas Department of State Health Services trauma centers, Texas Department of Transportation roadway inventory, and <a href="https://noaa-ghcn-pds.s3.amazonaws.com/csv/by_station/USW00013904.csv">NOAA daily weather records</a>. Crash records are for information only and may contain errors.</p>
+    <p class="src">This page is a web companion to a Power BI report built on the same data. It is not affiliated with the City of Austin.</p>
+  </section>
+</main>
+<div id="tip" class="tip" hidden></div>
+<script src="assets/leaflet/leaflet.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
