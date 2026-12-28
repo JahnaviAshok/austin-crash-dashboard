@@ -1,0 +1,47 @@
+# Every day: download the newest crash and rain data, check it, and save it if something changed.
+# If a step fails, nothing is saved, the old data stays online, and GitHub sends an email.
+# The commit also makes Render rebuild CrashLens, when Render is connected to this repository.
+name: Daily data
+
+on:
+  schedule:
+    - cron: "17 11 * * *" # 11:17 UTC, which is early morning in Austin
+  workflow_dispatch: # adds a button to run it by hand
+
+permissions:
+  contents: write # to save the new data
+  pages: write # to ask GitHub Pages to publish it
+
+concurrency: daily-data
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Download and check the crash records
+        run: python pipeline/pipeline.py
+      - name: Refresh the dashboard's saved copy
+        run: python pipeline/update_dashboard.py
+      - name: Check that the CrashLens database still builds
+        run: python -m analyst.build_db
+
+      - name: Save the new data and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- assets/data.js; then
+            echo "Nothing changed today."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh the crash and rain data" -- assets/data.js
+          git push
+          # GitHub Pages does not notice commits made by a job like this one, so ask for a new build
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

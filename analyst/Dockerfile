@@ -7,7 +7,8 @@ COPY index.html .
 COPY assets assets
 COPY pipeline pipeline
 COPY analyst analyst
-# Download the crashes, build the small database, and keep only that. Rebuild the image to get newer data.
+# Download the crashes, build the small database, and keep only that. If this fails, the old version stays online.
+# Docker repeats this step only when a file copied above has changed. The daily job changes assets/data.js.
 RUN python pipeline/pipeline.py && python -m analyst.build_db && find data -type f ! -name analyst.db -delete
 RUN useradd visitor
 USER visitor

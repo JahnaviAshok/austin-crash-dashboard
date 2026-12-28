@@ -5,6 +5,7 @@ Run it with:  python -m analyst.build_db        (after python pipeline/pipeline.
 The city's raw table is hard to query: police spell the same road many ways, and there is no
 "hour" or "is_night" column. Fixing that here, once, means the AI never has to guess it.
 Road names, traffic and rain come from the same saved file the dashboard uses, so both agree.
+If the download has far fewer crashes than that file, the build stops, so a bad day cannot replace good data.
 """
 import json
 import os
@@ -69,6 +70,9 @@ def build(raw_path=RAW_DB, out_path=ANALYST_DB):
     raw.row_factory = sqlite3.Row
     crashes = [clean(row, saved["roadRules"]) for row in raw.execute("SELECT * FROM crashes")]
     raw.close()
+    expected = sum(saved["days"].values())
+    if len(crashes) < expected * 0.95:
+        raise ValueError(f"Only {len(crashes):,} crashes were downloaded, but the dashboard already has {expected:,}.")
 
     first, last = (date.fromisoformat(pick(c[1] for c in crashes)) for pick in (min, max))
     calendar = [(first + timedelta(n)).isoformat() for n in range((last - first).days + 1)]

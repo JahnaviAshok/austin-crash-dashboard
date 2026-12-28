@@ -143,7 +143,8 @@ class Pace:
             time.sleep(pause)
 
 
-PACES = {model: Pace(per_minute) for model, (_, per_minute) in MODELS.items() if per_minute}
+# A paid key allows more calls than the free limits above, so the live version sets CALLS_PER_MINUTE higher
+PACES = {model: Pace(int(os.environ.get("CALLS_PER_MINUTE") or per_minute)) for model, (_, per_minute) in MODELS.items() if per_minute}
 
 
 class LLM:

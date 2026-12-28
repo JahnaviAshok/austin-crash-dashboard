@@ -45,6 +45,14 @@ def test_visitors_are_limited(client):
     assert [ask(client, f"Question {n}?")[0] for n in range(4)] == [200, 200, 200, 429]
 
 
+def test_a_false_address_does_not_avoid_the_limit_on_render(client, monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    ask_as = lambda n, real: client.post("/api/ask", json={"question": f"Question {n}?"},
+                                         headers={"X-Forwarded-For": f"10.0.0.{n}", "CF-Connecting-IP": real}).status_code
+    assert [ask_as(n, "1.1.1.1") for n in range(4)] == [200, 200, 200, 429]
+    assert ask_as(9, "2.2.2.2") == 200  # another visitor is not affected
+
+
 def test_the_daily_budget_stops_new_questions(client, monkeypatch):
     monkeypatch.setattr(server, "budget", server.Budget(0.1))
     status, body = ask(client)

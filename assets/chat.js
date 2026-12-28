@@ -2,6 +2,7 @@
    With no server running, as on GitHub Pages, it offers saved real answers instead. */
 (function () {
   "use strict";
+  const LIVE = ""; // the address of the live version, such as "https://crashlens.onrender.com". GitHub Pages links to it
   const EXAMPLES = ["Which roads are most dangerous at night?", "Which road has the most serious crashes per mile driven?", "Show the number of people killed each year.", "How many crashes were caused by drunk drivers?"];
   const STEPS = { planner: "Planned the question", write_sql: "Wrote a query", run_sql: "Ran the query", checker: "Checked the result", give_up: "Stopped after three tries" };
   let saved = null, busy = false;
@@ -155,10 +156,13 @@
     } else {
       saved = await get("assets/chat-answers.json");
       form.hidden = true;
-      if (saved) offer(`Pick a question. These are real answers from the AI agents, saved on ${saved.date}. Typing your own question needs the live version.`, saved.answers.map((a) => a.question));
+      if (saved) offer(`Pick a question. These are real answers from the AI agents, saved on ${saved.date}. ${LIVE ? "" : "Typing your own question needs the live version."}`, saved.answers.map((a) => a.question));
       else if (location.protocol === "file:") offer("The chat needs its server. Start it with the steps in analyst/README.md, then open http://localhost:8000", []);
       else return; // nothing to offer, so show no button
       foot.textContent = "AI can be wrong, so every answer shows its query.";
+      if (saved && LIVE) form.after(el("div", { className: "chat-live" },
+        el("a", { href: LIVE.replace(/\/+$/, "") + "/#chat", target: "_blank", rel: "noopener", textContent: "Ask your own question" }),
+        el("p", { textContent: "Opens the live version. It sleeps when nobody uses it, so it may take about a minute to wake." })));
     }
     document.body.append(opener, panel);
     opener.hidden = false;

@@ -370,7 +370,7 @@
     data = live;
     if ("place" in filter && !(filter.place in data.places)) delete filter.place;
     draw();
-    $("fresh").textContent = newest() + "Crash records loaded just now from the City of Austin. Weather, traffic and hospitals are a saved copy from " + longDate(SAVED.saved) + ".";
+    $("fresh").textContent = newest() + "Crash records loaded just now from the City of Austin. Weather was saved on " + longDate(SAVED.saved) + ", and traffic and hospitals on " + longDate(SAVED.savedOnce || SAVED.saved) + ".";
   }).catch(() => {
     $("fresh").textContent = newest() + "This is a saved copy from " + longDate(SAVED.saved) + ", because the city’s data site did not answer.";
   });

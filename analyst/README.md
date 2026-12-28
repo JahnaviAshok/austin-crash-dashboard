@@ -89,7 +89,7 @@ On a Mac or Linux, write `export GEMINI_API_KEY="your key"` and `export ANALYST_
 
 - The free tier allows a limited number of calls a minute and a day. The code slows itself down to fit. See your own limits in [AI Studio](https://aistudio.google.com/rate-limit). In December 2026, other sites reported about 500 calls a day for Flash-Lite and only 20 for `gemini-3.8-flash`.
 - Google may use what you send on the free tier to improve its products, and people may read it. The crash data is public, so that is fine here. Do not type anything private.
-- **Do not put the free key behind a public website.** Visitors' questions would be shared in the same way, and [Google's terms](https://ai.google.dev/gemini-api/terms) require a paid key for users in the UK, Switzerland and the European Economic Area. Use saved answers for a public page instead (below).
+- **Do not put the free key behind a public website.** Visitors' questions would be shared in the same way, and [Google's terms](https://ai.google.dev/gemini-api/terms) require a paid key for users in the UK, Switzerland and the European Economic Area. Use a paid key for the live version, or saved answers for a page that costs nothing (both below).
 
 ### Paid: Anthropic Claude
 
@@ -103,6 +103,33 @@ This is the default and uses Claude Opus 5.6. Set `ANALYST_MODEL=claude-haiku-5-
 ### A public page that costs nothing
 
 GitHub Pages cannot run the agents. `python -m analyst.record` asks six questions and saves the real answers in `assets/chat-answers.json`. Commit that file, and the chat on GitHub Pages offers those questions and says that the answers are saved ones. Without that file, the chat button stays hidden there.
+
+### A live version where visitors ask their own questions
+
+This runs on [Render](https://render.com)'s free plan, with a **paid** Gemini key.
+
+1. In Google AI Studio, set up billing for the key's project. Keep auto-reload off, and set a monthly spend cap on the Spend page. The cap can take about 10 minutes to act.
+2. In Render, create a web service from this repository. Choose the repository through your connected GitHub account. A pasted public address would not update by itself.
+3. Use the settings in [`render.yaml`](../render.yaml), and type the key into Render's form for `GEMINI_API_KEY`.
+4. Put the address that Render gives you in `LIVE`, at the top of `assets/chat.js`. The chat on GitHub Pages then links to it.
+
+Render's free plan sleeps after 15 minutes without visitors, and takes about a minute to wake.
+
+What limits the cost:
+
+| Limit | Setting |
+| --- | --- |
+| Each question | `MAX_USD_PER_QUESTION` |
+| Each day. It starts again from zero when the server sleeps or restarts | `MAX_USD_PER_DAY` |
+| 15 questions an hour for each visitor | `QUESTIONS_PER_HOUR` |
+| AI calls a minute for everyone together | `CALLS_PER_MINUTE` |
+| The final stop, outside this code | The spend cap in Google AI Studio |
+
+### Fresh data every day
+
+A [GitHub job](../.github/workflows/daily-data.yml) runs early each morning. It downloads the crashes and the rain, checks them, and saves them in `assets/data.js` if anything changed. That updates the dashboard's saved copy. It also makes Render rebuild the live version, so the chat gets the same day's data. If a check fails, the old data stays online and GitHub sends an email.
+
+The saved answers and the score above keep their own dates. They do not change with the daily data.
 
 ## Evaluation
 
@@ -141,5 +168,5 @@ There are 48 questions: 34 the data can answer, 9 it cannot, and 5 that try to c
 - A checker can miss a mistake, because it is an AI too. That is why the SQL is always shown.
 - The number check covers digits only, not a wrong comparison made in words.
 - Questions are answered one at a time. It does not remember the last one yet.
-- The daily cost limit resets when the server restarts. Set a spend limit in the Anthropic Console as well.
-- Rain and traffic come from the dashboard's saved copy, so they are older than the crash records.
+- The daily cost limit resets when the server restarts. Set a spend cap in the AI company's account as well.
+- Traffic comes from the dashboard's saved copy, so it is older than the crash records.

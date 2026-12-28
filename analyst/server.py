@@ -25,7 +25,7 @@ QUESTIONS_PER_HOUR = int(os.environ.get("QUESTIONS_PER_HOUR", "15"))  # for each
 class Budget:
     """Stops new questions once the day's money is spent. Each running question sets its full allowance aside first.
 
-    This lives in memory, so a restart sets it back to zero. The spend limit in the Anthropic Console is the final stop.
+    This lives in memory, so a restart sets it back to zero. The spend cap in the AI company's own account is the final stop.
     """
 
     def __init__(self, limit):
@@ -60,6 +60,14 @@ class RateLimit:
         return True
 
 
+def visitor_address(request):
+    """Who is asking. Anyone can write a false X-Forwarded-For header, but on Render every request passes through
+    Cloudflare, which always sets CF-Connecting-IP itself. Render sets RENDER=true, so we only trust it there."""
+    if os.environ.get("RENDER") and request.headers.get("cf-connecting-ip"):
+        return request.headers["cf-connecting-ip"]
+    return request.client.host if request.client else "unknown"
+
+
 class Question(BaseModel):
     question: str = Field(min_length=3, max_length=MAX_QUESTION_LENGTH)
 
@@ -89,7 +97,7 @@ def ask(body: Question, request: Request):
     key = question.lower()
     if key in saved_answers:
         return lines([{"done": saved_answers[key]}])
-    if not limiter.allow(request.client.host if request.client else "unknown"):
+    if not limiter.allow(visitor_address(request)):
         raise HTTPException(429, "You have asked a lot of questions this hour. Please try again later.")
     if not budget.reserve(MAX_USD_PER_QUESTION):
         raise HTTPException(429, "The demo has used its budget for today. Please try again tomorrow.")
