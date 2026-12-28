@@ -1,0 +1,13 @@
+# One-click setup for render.com. The key is typed into Render's own form and is never stored in this repository.
+services:
+  - type: web
+    name: crashlens
+    runtime: docker
+    dockerfilePath: analyst/Dockerfile
+    plan: free
+    healthCheckPath: /api/about
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: MAX_USD_PER_DAY
+        value: "2"

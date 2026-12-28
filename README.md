@@ -37,6 +37,8 @@ Data from January 1, 2021 to December 9, 2026. The live page may show newer reco
 - **Pipeline:** `pipeline/pipeline.py` downloads the crash records, checks them with SQL and saves them in a SQLite database. If a check fails, the old data stays. `pipeline/questions.sql` has example queries.
 - **Web page:** a companion to the Power BI report, written in plain JavaScript. It loads the newest crash records from the city when it opens, and uses a saved copy if the city's site does not answer.
 
+- **CrashLens, a multi-agent AI data analyst:** click **Ask the data** on the dashboard, ask a question in plain English and get a checked answer with its SQL. Three AI agents plan, query and check, inside limits that code enforces. It needs its own small server. See [`analyst`](analyst/README.md).
+
 ## What is in this repository
 
 | Folder or file | What it is |
@@ -45,6 +47,7 @@ Data from January 1, 2021 to December 9, 2026. The live page may show newer reco
 | `power-bi/AustinCrashes.zip` | The Power BI project. Reads data straight from the web |
 | `power-bi/AustinCrashes-pipeline.zip` | The same report, reading files made by the pipeline |
 | `pipeline` | Python and SQL code |
+| `analyst` | CrashLens, the AI data analyst, with its tests and evaluation |
 | `google-map` | Hotspots and hospitals, ready to import into Google My Maps |
 
 To open the Power BI project, extract the zip to a short folder path, open `Austin.pbip` in Power BI Desktop and click **Refresh**. If it asks you to sign in to a site, choose **Anonymous**.
