@@ -1,0 +1,385 @@
+{
+ "date": "2026-12-28",
+ "answers": [
+  {
+   "question": "Which roads are most dangerous at night?",
+   "status": "answered",
+   "answer": "The roads with the most serious crashes at night are I-35 with 194, US 183 with 80, Ben White / SH 71 with 78, Lamar Blvd with 55, and MoPac Expy with 39.",
+   "meaning": "Dangerous means the number of serious crashes, and at night means crashes occurring between 9 pm and 5:59 am, excluding Other road.",
+   "steps": [
+    "Filter crashes where is_night = 1 and road is not 'Other road'.",
+    "Group by road and count the number of serious crashes (is_serious = 1) for each road.",
+    "Order the roads by the number of serious crashes in descending order."
+   ],
+   "chart": "bar",
+   "sql": "SELECT road, COUNT(*) AS serious_crashes FROM crashes WHERE is_night = 1 AND road != 'Other road' AND is_serious = 1 GROUP BY road ORDER BY serious_crashes DESC LIMIT 5",
+   "columns": [
+    "road",
+    "serious_crashes"
+   ],
+   "rows": [
+    [
+     "I-35",
+     194
+    ],
+    [
+     "US 183",
+     80
+    ],
+    [
+     "Ben White / SH 71",
+     78
+    ],
+    [
+     "Lamar Blvd",
+     55
+    ],
+    [
+     "MoPac Expy",
+     39
+    ]
+   ],
+   "truncated": false,
+   "caveats": [
+    "Data runs to 2026-12-11. The city adds some reports late, so the newest weeks can still rise.",
+    "Night means 9 pm to 6 am.",
+    "Road names are tidied from police reports. Service roads count as part of the main road."
+   ],
+   "attempts": [
+    {
+     "sql": "SELECT road, COUNT(*) AS serious_crashes FROM crashes WHERE is_night = 1 AND road != 'Other road' AND is_serious = 1 GROUP BY road ORDER BY serious_crashes DESC LIMIT 5",
+     "columns": [
+      "road",
+      "serious_crashes"
+     ],
+     "rows": [
+      [
+       "I-35",
+       194
+      ],
+      [
+       "US 183",
+       80
+      ],
+      [
+       "Ben White / SH 71",
+       78
+      ],
+      [
+       "Lamar Blvd",
+       55
+      ],
+      [
+       "MoPac Expy",
+       39
+      ]
+     ],
+     "truncated": false,
+     "problem": ""
+    }
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "calls": 3,
+   "usd": 0.00492
+  },
+  {
+   "question": "Are serious crashes falling this year? Compare 2026 so far with the same dates in 2025.",
+   "status": "answered",
+   "answer": "In 2026 up to December 11, there were 293 serious crashes, compared to 356 during the same period in 2025.",
+   "meaning": "We will measure the number of serious crashes (crashes where someone was killed or seriously injured) in 2026 up to December 11 compared to the exact same period in 2025.",
+   "steps": [
+    "Count serious crashes (is_serious = 1) in 2026 from January 1 to December 11.",
+    "Count serious crashes (is_serious = 1) in 2025 from January 1 to December 11.",
+    "Compare the counts to determine if serious crashes are falling."
+   ],
+   "chart": "bar",
+   "sql": "SELECT year AS year, SUM(is_serious) AS serious_crashes FROM crashes WHERE (year = 2026 AND crash_date BETWEEN '2026-01-01' AND '2026-12-11') OR (year = 2025 AND crash_date BETWEEN '2025-01-01' AND '2025-12-11') GROUP BY year ORDER BY year",
+   "columns": [
+    "year",
+    "serious_crashes"
+   ],
+   "rows": [
+    [
+     2025,
+     356
+    ],
+    [
+     2026,
+     293
+    ]
+   ],
+   "truncated": false,
+   "caveats": [
+    "Data runs to 2026-12-11. The city adds some reports late, so the newest weeks can still rise.",
+    "2026 is a part year."
+   ],
+   "attempts": [
+    {
+     "sql": "SELECT year AS year, SUM(is_serious) AS serious_crashes FROM crashes WHERE (year = 2026 AND crash_date BETWEEN '2026-01-01' AND '2026-12-11') OR (year = 2025 AND crash_date BETWEEN '2025-01-01' AND '2025-12-11') GROUP BY year ORDER BY year",
+     "columns": [
+      "year",
+      "serious_crashes"
+     ],
+     "rows": [
+      [
+       2025,
+       356
+      ],
+      [
+       2026,
+       293
+      ]
+     ],
+     "truncated": false,
+     "problem": ""
+    }
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "calls": 3,
+   "usd": 0.00782
+  },
+  {
+   "question": "Which road has the most serious crashes per mile driven?",
+   "status": "answered",
+   "answer": "Rundberg Ln has the most serious crashes per 100 million miles driven, with 23.3, followed by Riverside Dr with 18.2.",
+   "meaning": "Serious crashes per 100 million miles driven, calculated using serious crashes and daily vehicle miles for named roads across all available days in the data.",
+   "steps": [
+    "Count the total number of days from the days table.",
+    "Join crashes with roads on road name, excluding 'Other road'.",
+    "Calculate serious crashes per 100 million miles driven for each road using the formula 100000000.0 * SUM(is_serious) / (roads.daily_vehicle_miles * total_days).",
+    "Order by the rate descending and select the top road."
+   ],
+   "chart": "bar",
+   "sql": "SELECT roads.road AS road, ROUND(100000000.0 * SUM(crashes.is_serious) / (roads.daily_vehicle_miles * (SELECT COUNT(*) FROM days)), 1) AS serious_crashes_per_100m_miles FROM crashes JOIN roads ON crashes.road = roads.road WHERE roads.road != 'Other road' GROUP BY roads.road ORDER BY serious_crashes_per_100m_miles DESC LIMIT 5",
+   "columns": [
+    "road",
+    "serious_crashes_per_100m_miles"
+   ],
+   "rows": [
+    [
+     "Rundberg Ln",
+     23.3
+    ],
+    [
+     "Riverside Dr",
+     18.2
+    ],
+    [
+     "Congress Ave",
+     16.5
+    ],
+    [
+     "Oltorf St",
+     16.1
+    ],
+    [
+     "Cameron Rd",
+     15.4
+    ]
+   ],
+   "truncated": false,
+   "caveats": [
+    "Data runs to 2026-12-11. The city adds some reports late, so the newest weeks can still rise.",
+    "Traffic is an average day's estimate for vehicles only, and covers only the busiest roads.",
+    "Road names are tidied from police reports. Service roads count as part of the main road."
+   ],
+   "attempts": [
+    {
+     "sql": "SELECT roads.road AS road, ROUND(100000000.0 * SUM(crashes.is_serious) / (roads.daily_vehicle_miles * (SELECT COUNT(*) FROM days)), 1) AS serious_crashes_per_100m_miles FROM crashes JOIN roads ON crashes.road = roads.road WHERE roads.road != 'Other road' GROUP BY roads.road ORDER BY serious_crashes_per_100m_miles DESC LIMIT 5",
+     "columns": [
+      "road",
+      "serious_crashes_per_100m_miles"
+     ],
+     "rows": [
+      [
+       "Rundberg Ln",
+       23.3
+      ],
+      [
+       "Riverside Dr",
+       18.2
+      ],
+      [
+       "Congress Ave",
+       16.5
+      ],
+      [
+       "Oltorf St",
+       16.1
+      ],
+      [
+       "Cameron Rd",
+       15.4
+      ]
+     ],
+     "truncated": false,
+     "problem": ""
+    }
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "calls": 3,
+   "usd": 0.00673
+  },
+  {
+   "question": "Show the number of people killed each year.",
+   "status": "answered",
+   "answer": "In 2021, there were 114 people killed, 117 in 2022, 90 in 2023, 97 in 2024, 99 in 2025, and 84 in 2026.",
+   "meaning": "We will measure the total number of people killed (sum of deaths) for each year.",
+   "steps": [
+    "Group crashes by year.",
+    "Sum the deaths column for each year."
+   ],
+   "chart": "line",
+   "sql": "SELECT year AS year, SUM(deaths) AS deaths FROM crashes GROUP BY year ORDER BY year",
+   "columns": [
+    "year",
+    "deaths"
+   ],
+   "rows": [
+    [
+     2021,
+     114
+    ],
+    [
+     2022,
+     117
+    ],
+    [
+     2023,
+     90
+    ],
+    [
+     2024,
+     97
+    ],
+    [
+     2025,
+     99
+    ],
+    [
+     2026,
+     84
+    ]
+   ],
+   "truncated": false,
+   "caveats": [
+    "Data runs to 2026-12-11. The city adds some reports late, so the newest weeks can still rise.",
+    "2026 is a part year."
+   ],
+   "attempts": [
+    {
+     "sql": "SELECT year AS year, SUM(deaths) AS deaths FROM crashes GROUP BY year ORDER BY year",
+     "columns": [
+      "year",
+      "deaths"
+     ],
+     "rows": [
+      [
+       2021,
+       114
+      ],
+      [
+       2022,
+       117
+      ],
+      [
+       2023,
+       90
+      ],
+      [
+       2024,
+       97
+      ],
+      [
+       2025,
+       99
+      ],
+      [
+       2026,
+       84
+      ]
+     ],
+     "truncated": false,
+     "problem": ""
+    }
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "calls": 3,
+   "usd": 0.00415
+  },
+  {
+   "question": "Do rainy days have more serious crashes than dry days?",
+   "status": "answered",
+   "answer": "No, rainy days do not have more serious crashes than dry days. On average, dry days have 1.27 serious crashes per day, while rainy days have 1.23.",
+   "meaning": "A serious crash means a crash with is_serious = 1, and rainy days means days with 0.01 inches of rain or more, comparing the average daily number of serious crashes between rainy and dry days.",
+   "steps": [
+    "Join the crashes and days tables on crash_date and day.",
+    "Classify each day as rainy (rain_inches >= 0.01) or dry (otherwise).",
+    "Calculate the total number of serious crashes and average daily serious crashes for rainy and dry days."
+   ],
+   "chart": "bar",
+   "sql": "WITH daily AS (SELECT d.day, CASE WHEN d.rain_inches >= 0.01 THEN 'Rainy' ELSE 'Dry' END AS day_type, COALESCE(SUM(c.is_serious), 0) AS serious_crashes FROM days d LEFT JOIN crashes c ON d.day = c.crash_date GROUP BY d.day) SELECT day_type AS \"Day Type\", ROUND(AVG(serious_crashes), 2) AS \"Average Daily Serious Crashes\" FROM daily GROUP BY day_type",
+   "columns": [
+    "Day Type",
+    "Average Daily Serious Crashes"
+   ],
+   "rows": [
+    [
+     "Dry",
+     1.27
+    ],
+    [
+     "Rainy",
+     1.23
+    ]
+   ],
+   "truncated": false,
+   "caveats": [
+    "Data runs to 2026-12-11. The city adds some reports late, so the newest weeks can still rise.",
+    "2026 is a part year.",
+    "Rain is a daily total at the airport. It does not show whether the road was wet at the time of a crash."
+   ],
+   "attempts": [
+    {
+     "sql": "WITH daily AS (SELECT d.day, CASE WHEN d.rain_inches >= 0.01 THEN 'Rainy' ELSE 'Dry' END AS day_type, COALESCE(SUM(c.is_serious), 0) AS serious_crashes FROM days d LEFT JOIN crashes c ON d.day = c.crash_date GROUP BY d.day) SELECT day_type AS \"Day Type\", ROUND(AVG(serious_crashes), 2) AS \"Average Daily Serious Crashes\" FROM daily GROUP BY day_type",
+     "columns": [
+      "Day Type",
+      "Average Daily Serious Crashes"
+     ],
+     "rows": [
+      [
+       "Dry",
+       1.27
+      ],
+      [
+       "Rainy",
+       1.23
+      ]
+     ],
+     "truncated": false,
+     "problem": ""
+    }
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "calls": 3,
+   "usd": 0.00972
+  },
+  {
+   "question": "How many crashes were caused by drunk drivers?",
+   "status": "declined",
+   "answer": "The data does not track the causes of crashes, including whether drivers were under the influence of alcohol or drugs.",
+   "meaning": "",
+   "steps": [],
+   "chart": "none",
+   "sql": "",
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "caveats": [],
+   "attempts": [],
+   "model": "gemini-3.5-flash-lite",
+   "calls": 1,
+   "usd": 0.00062
+  }
+ ]
+}
