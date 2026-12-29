@@ -10,6 +10,7 @@
 
 Run one question with:  python -m analyst.graph "Which road has the most serious crashes?"
 """
+import calendar
 import re
 import sys
 from typing import TypedDict
@@ -44,6 +45,11 @@ def unsupported_numbers(answer, *sources):
     return [n for n in numbers_in(answer) if not any(n == k or (n % 1 and abs(n - k) <= 0.05) for k in known)]
 
 
+def name_months(answer):
+    """Write "October" where the AI wrote "Month 10", because the database stores months as numbers."""
+    return re.sub(r"\bmonth (1[0-2]|[1-9])\b(?![.,]\d)", lambda m: calendar.month_name[int(m[1])], answer, flags=re.IGNORECASE)
+
+
 def build_graph(llm):
     def planner(state):
         plan = agents.plan(llm, state["question"])
@@ -75,7 +81,7 @@ def build_graph(llm):
         answer, rows = review.answer, attempt["rows"]
         if not answer or unsupported_numbers(answer, rows, len(rows), attempt["sql"], state["plan"].meaning, state["question"]):
             answer = "The table below has the answer."  # the result passed, only the sentence did not
-        return {"status": "answered", "answer": answer}
+        return {"status": "answered", "answer": name_months(answer)}
 
     def after_planner(state):
         return END if state.get("status") else "write_sql"

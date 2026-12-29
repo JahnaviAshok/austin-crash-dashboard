@@ -2,7 +2,7 @@
    With no server running, as on GitHub Pages, it offers saved real answers instead. */
 (function () {
   "use strict";
-  const LIVE = ""; // the address of the live version, such as "https://crashlens.onrender.com". GitHub Pages links to it
+  const LIVE = "https://austin-crash-dashboard.onrender.com"; // the live version, where visitors type their own questions. GitHub Pages links to it
   const EXAMPLES = ["Which roads are most dangerous at night?", "Which road has the most serious crashes per mile driven?", "Show the number of people killed each year.", "How many crashes were caused by drunk drivers?"];
   const STEPS = { planner: "Planned the question", write_sql: "Wrote a query", run_sql: "Ran the query", checker: "Checked the result", give_up: "Stopped after three tries" };
   let saved = null, busy = false;
@@ -14,8 +14,9 @@
     return node;
   }
   const isNumber = (value) => typeof value === "number";
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const isDate = (name) => /year|month|hour/i.test(name);
-  const show = (value, name = "") => value === null ? "none" : isNumber(value) && !isDate(name) ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(value);
+  const show = (value, name = "") => value === null ? "none" : /^(crash_)?month$/i.test(name) && MONTHS[value - 1] ? MONTHS[value - 1] : isNumber(value) && !isDate(name) ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(value);
   const label = (name) => name.replace(/_/g, " ");
 
   // ---------- The parts of an answer ----------
@@ -24,7 +25,7 @@
     const numbers = columns.map((_, i) => rows.every((row) => isNumber(row[i])));
     const value = numbers.lastIndexOf(true), first = columns.findIndex((name, i) => numbers[i] && !isDate(name));
     if (report.chart === "none" || rows.length < 2 || rows.length > 40 || value < 1 || rows.some((row) => row[value] < 0)) return null;
-    const names = rows.map((row) => row.slice(0, first).join("-") || String(row[0]));
+    const names = rows.map((row) => row.slice(0, first).map((v, i) => show(v, columns[i])).join("-") || String(row[0]));
     const values = rows.map((row) => row[value]), top = Math.max(...values) || 1;
     const box = el("div", { className: "chat-chart" }, el("p", { textContent: label(columns[value]) }));
     if (report.chart === "line") box.append(line(names, values, top, columns[value]));

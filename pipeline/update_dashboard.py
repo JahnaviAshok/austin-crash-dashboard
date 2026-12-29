@@ -1,10 +1,10 @@
-"""Refresh the dashboard's saved copy of the data, assets/data.js.
+"""Refresh the two saved copies of the data: assets/data.js for the dashboard, and pipeline/crashes.csv for the chat.
 
 Run it with:  python pipeline/update_dashboard.py        (after python pipeline/pipeline.py)
 GitHub runs both every day. See .github/workflows/daily-data.yml.
 
-It replaces the crashes, the daily crash counts and the rain. Hospitals, traffic and road name rules stay as they are,
-because they were prepared once from yearly files. If a check fails, the old file stays.
+In data.js it replaces the crashes, the daily crash counts and the rain. Hospitals, traffic and road name rules stay as they are,
+because they were prepared once from yearly files. If a check fails, both old files stay.
 """
 import csv
 import io
@@ -12,13 +12,15 @@ import json
 import os
 import sqlite3
 import sys
-import urllib.request
 from datetime import date
 from pathlib import Path
+
+from download import fetch
 
 ROOT = Path(__file__).resolve().parent.parent
 DATABASE = ROOT / "data" / "austin_crashes.db"
 DATA_JS = ROOT / "assets" / "data.js"
+CRASHES_CSV = ROOT / "pipeline" / "crashes.csv"
 RAIN_URL = "https://noaa-ghcn-pds.s3.amazonaws.com/csv/by_station/USW00013904.csv"  # Austin airport
 
 
@@ -39,11 +41,27 @@ def read_crashes(database, fields):
 
 def download_rain():
     """Returns inches of rain for each day since 2021. NOAA stores tenths of a millimeter."""
-    with urllib.request.urlopen(RAIN_URL, timeout=120) as response:
-        text = response.read().decode("utf-8")
     return {f"{r['DATE'][:4]}-{r['DATE'][4:6]}-{r['DATE'][6:]}": round(int(r["DATA_VALUE"]) / 254, 2)
-            for r in csv.DictReader(io.StringIO(text))
+            for r in csv.DictReader(io.StringIO(fetch(RAIN_URL)))
             if r["ELEMENT"] == "PRCP" and r["DATE"] >= "20210101" and not r["Q_FLAG"]}  # a Q flag marks a bad reading
+
+
+def all_crashes(database, fields):
+    """Every crash, as the text of a CSV file. Render builds the chat's database from it, so it never needs the city's site."""
+    db = sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True)
+    text = io.StringIO()
+    writer = csv.writer(text, lineterminator="\n")
+    writer.writerow(fields)
+    writer.writerows(db.execute(f"SELECT {', '.join(fields)} FROM crashes ORDER BY id"))
+    db.close()
+    return text.getvalue()
+
+
+def replace(path, text):
+    """Swap in the new file only when it is complete."""
+    unfinished = path.with_suffix(".tmp")
+    unfinished.write_bytes(text.encode("utf-8"))
+    os.replace(unfinished, path)
 
 
 def check(old, rows, days):
@@ -67,6 +85,10 @@ def main():
     if problems:
         print("FAILED: " + "; ".join(problems) + "\nThe old dashboard data was kept.")
         return 1
+    crashes = all_crashes(DATABASE, old["fields"])
+    if not CRASHES_CSV.exists() or CRASHES_CSV.read_text(encoding="utf-8") != crashes:
+        replace(CRASHES_CSV, crashes)
+        print("The copy for the chat was updated.")
     try:
         rain = download_rain()
         if len(rain) < len(old["rain"]):
@@ -76,13 +98,11 @@ def main():
         rain = old["rain"]
 
     if (rows, days, rain) == (old["rows"], old["days"], old["rain"]):
-        print("Nothing changed.")
+        print("Nothing changed for the dashboard.")
         return 0
     new = {**old, "rows": rows, "days": days, "rain": rain, "saved": date.today().isoformat(),
            "savedOnce": old.get("savedOnce", old["saved"])}  # the date of the parts that stay as they are
-    unfinished = DATA_JS.with_suffix(".tmp")
-    unfinished.write_bytes((text[:start] + json.dumps(new, ensure_ascii=False, separators=(",", ":")) + ";\n").encode("utf-8"))
-    os.replace(unfinished, DATA_JS)
+    replace(DATA_JS, text[:start] + json.dumps(new, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print(f"OK. {len(rows):,} serious crashes, newest record {max(days)}, rain to {max(rain)}.")
     return 0
 

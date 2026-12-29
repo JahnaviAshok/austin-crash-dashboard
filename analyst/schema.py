@@ -1,4 +1,5 @@
 """What the AI is told about the data, and the warnings shown with every answer."""
+import re
 import sqlite3
 from functools import lru_cache
 
@@ -66,11 +67,19 @@ def data_guide(path=ANALYST_DB):
     return DATA_GUIDE.format(**{**known, "roads": ", ".join(known["roads"])})
 
 
+def leaves_out(year, sql):
+    """True when a query is clearly limited to other years. When in doubt it says False, so the reader gets the warning."""
+    text = sql.lower()
+    limited = re.search(r"\b(where|and)\s+(\w+\.)?(year\s*(=|in\s*\()\s*\d|crash_date\s+(like|between)\s+'\d)", text)
+    simple = text.count("select") == 1 and not re.search(r"\b(or|not|case)\b", text)
+    return bool(limited and simple and year not in text)
+
+
 def caveats(sql, path=ANALYST_DB):
     """Warnings the reader needs, chosen by simple rules. Code decides these, so the AI cannot forget one."""
     known, text = facts(path), sql.lower()
     notes = [f"Data runs to {known['last']}. The city adds some reports late, so the newest weeks can still rise."]
-    if "year" in text or "crash_date" in text:
+    if ("year" in text or "crash_date" in text) and not leaves_out(known["last_year"], sql):
         notes.append(f"{known['last_year']} is a part year.")
     if "is_night" in text:
         notes.append("Night means 9 pm to 6 am.")

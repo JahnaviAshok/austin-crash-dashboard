@@ -7,8 +7,9 @@ import httpx2
 import pytest
 
 from analyst.agents import BaselineReply
-from analyst.graph import MAX_ATTEMPTS, ask, ask_baseline, unsupported_numbers
+from analyst.graph import MAX_ATTEMPTS, ask, ask_baseline, name_months, unsupported_numbers
 from analyst.llm import LLM
+from analyst.schema import caveats
 from .fakes import GOOD_SQL, fake_llm, passed, plan, query, rejected
 
 
@@ -106,3 +107,24 @@ def test_the_baseline_has_one_call_and_no_retry():
     assert (reply["status"], reply["calls"]) == ("failed", 1)
     assert ask_baseline("Which road?", fake_llm(BaselineReply(can_answer=True, sql=GOOD_SQL)))["status"] == "answered"
     assert ask_baseline("Which road?", fake_llm(BaselineReply(can_answer=False, sql="")))["status"] == "declined"
+
+
+def test_months_are_written_as_names():
+    llm = fake_llm(plan(), query("SELECT month, COUNT(*) AS n FROM crashes WHERE year = 2025 GROUP BY month ORDER BY n DESC LIMIT 1"),
+                   passed("Month 10 had the most crashes."))
+    assert ask("Which month of 2025 had the most crashes?", llm)["answer"] == "October had the most crashes."
+    assert name_months("In month 3, 12 people died. A month 2025 is not. 5 months.") == "In March, 12 people died. A month 2025 is not. 5 months."
+
+
+@pytest.mark.parametrize("sql, warned", [
+    ("SELECT month, COUNT(*) FROM crashes WHERE year = 2025 GROUP BY month", False),
+    ("SELECT COUNT(*) FROM crashes c WHERE c.is_night = 1 AND c.year IN (2023, 2024)", False),
+    ("SELECT COUNT(*) FROM crashes WHERE crash_date BETWEEN '2025-01-01' AND '2025-06-30'", False),
+    ("SELECT year, COUNT(*) FROM crashes GROUP BY year", True),
+    ("SELECT COUNT(*) FROM crashes WHERE year >= 2024", True),
+    ("SELECT COUNT(*) FROM crashes WHERE year IN (2025, 2026)", True),
+    ("SELECT COUNT(*) FROM crashes WHERE year = 2025 OR is_night = 1", True),
+    ("SELECT COUNT(*), (SELECT COUNT(*) FROM crashes) FROM crashes WHERE year = 2025", True),
+])
+def test_the_part_year_warning_fits_the_query(sql, warned):
+    assert any("part year" in note for note in caveats(sql)) == warned

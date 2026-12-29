@@ -26,7 +26,7 @@ jobs:
 
       - name: Download and check the crash records
         run: python pipeline/pipeline.py
-      - name: Refresh the dashboard's saved copy
+      - name: Refresh the saved copies for the dashboard and the chat
         run: python pipeline/update_dashboard.py
       - name: Check that the CrashLens database still builds
         run: python -m analyst.build_db
@@ -35,13 +35,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- assets/data.js; then
+          if git diff --quiet -- assets/data.js pipeline/crashes.csv; then
             echo "Nothing changed today."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh the crash and rain data" -- assets/data.js
+          git commit -m "Refresh the crash and rain data" -- assets/data.js pipeline/crashes.csv
           git push
           # GitHub Pages does not notice commits made by a job like this one, so ask for a new build
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

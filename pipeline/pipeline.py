@@ -2,6 +2,7 @@
 
 Run it with:  python pipeline.py
 It needs Python 3.8 or newer and nothing else.
+Add --saved to load the copy in pipeline/crashes.csv instead of downloading. The live version of CrashLens does that.
 
 Steps: download -> load into a staging table -> check -> replace the live table -> write files for Power BI
 If a check fails, the live table and the Power BI files stay as they were.
@@ -12,13 +13,15 @@ import os
 import sqlite3
 import sys
 import urllib.parse
-import urllib.request
 from datetime import datetime
 from pathlib import Path
+
+from download import fetch
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
 DATABASE = DATA / "austin_crashes.db"
+SAVED = HERE / "crashes.csv"  # the daily job keeps this copy up to date
 
 URL = "https://data.austintexas.gov/resource/y2wy-tgr5.csv"
 MODES = ["motor_vehicle", "pedestrian", "motorcycle", "bicycle", "micromobility", "other"]
@@ -36,9 +39,13 @@ def download():
         "$order": "id",
         "$limit": "500000",
     })
-    with urllib.request.urlopen(f"{URL}?{query}", timeout=180) as response:
-        text = response.read().decode("utf-8")
-    return list(csv.DictReader(io.StringIO(text)))
+    return list(csv.DictReader(io.StringIO(fetch(f"{URL}?{query}"))))
+
+
+def read_saved():
+    """Read the same rows from the copy in this folder."""
+    with open(SAVED, newline="", encoding="utf-8") as file:
+        return list(csv.DictReader(file))
 
 
 def load_staging(db, rows):
@@ -103,7 +110,7 @@ def main():
     db.execute("CREATE TABLE IF NOT EXISTS load_log (run_at TEXT, rows_loaded INTEGER, newest_crash TEXT, result TEXT)")
     rows, newest, result = [], None, "OK"
     try:
-        rows = download()
+        rows = read_saved() if "--saved" in sys.argv else download()
         db.execute("BEGIN")  # nothing below is kept unless every step works
         load_staging(db, rows)
         problems = check(db)

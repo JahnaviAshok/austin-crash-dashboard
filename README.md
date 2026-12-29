@@ -8,6 +8,8 @@ This project combines about 74,000 City of Austin crash records with hospital, t
 
 **Open the live dashboard from the website link in the About box on this page.** Click a circle, bar or square to filter everything else.
 
+**[Ask CrashLens your own question](https://austin-crash-dashboard.onrender.com/#chat).** It sleeps when nobody uses it, so the first visit may take about a minute.
+
 <!-- Power BI screenshots: add the four pictures to the screenshots folder with these names, then delete this line and the last line of this block.
 
 ## The Power BI report
@@ -38,7 +40,7 @@ Data from January 1, 2021 to December 9, 2026. The live page may show newer reco
 - **Daily refresh:** a GitHub job downloads the newest crashes and rain each morning, checks them and updates the saved copy. If a check fails, the old data stays.
 - **Web page:** a companion to the Power BI report, written in plain JavaScript. It loads the newest crash records from the city when it opens, and uses a saved copy if the city's site does not answer.
 
-- **CrashLens, a multi-agent AI data analyst:** click **Ask the data** on the dashboard, ask a question in plain English and get a checked answer with its SQL. Three AI agents plan, query and check, inside limits that code enforces. The dashboard on GitHub Pages offers saved answers. Typing your own question needs the live version, which has its own small server. See [`analyst`](analyst/README.md).
+- **CrashLens, a multi-agent AI data analyst:** click **Ask the data** on the dashboard, ask a question in plain English and get a checked answer with its SQL. Three AI agents plan, query and check, inside limits that code enforces. The dashboard on GitHub Pages offers saved answers. To type your own question, use the [live version](https://austin-crash-dashboard.onrender.com/#chat), which has its own small server. See [`analyst`](analyst/README.md).
 
 ## What is in this repository
 

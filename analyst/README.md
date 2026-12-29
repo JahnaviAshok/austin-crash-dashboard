@@ -2,7 +2,7 @@
 
 **Multi-Agent AI Data Analyst**
 
-CrashLens is the chat on the [crash dashboard](../README.md). Ask a question about Austin road crashes in plain English and get an answer that has been checked, with a chart, the SQL behind it, and the limits of the data.
+CrashLens is the chat on the [crash dashboard](../README.md). **[Try it live](https://austin-crash-dashboard.onrender.com/#chat)**. The first visit may take about a minute, because the server sleeps when nobody uses it. Ask a question about Austin road crashes in plain English and get an answer that has been checked, with a chart, the SQL behind it, and the limits of the data.
 
 Three AI agents share the work, joined with [LangGraph](https://langchain-ai.github.io/langgraph/):
 
@@ -127,7 +127,7 @@ What limits the cost:
 
 ### Fresh data every day
 
-A [GitHub job](../.github/workflows/daily-data.yml) runs early each morning. It downloads the crashes and the rain, checks them, and saves them in `assets/data.js` if anything changed. That updates the dashboard's saved copy. It also makes Render rebuild the live version, so the chat gets the same day's data. If a check fails, the old data stays online and GitHub sends an email.
+A [GitHub job](../.github/workflows/daily-data.yml) runs early each morning. It downloads the crashes and the rain, and checks them. If anything changed, it saves them in `assets/data.js` for the dashboard and `pipeline/crashes.csv` for the chat. That also makes Render rebuild the live version from the saved file, so both show the same day's data, and a problem at the city's site cannot break the live version. If a check fails, the old data stays online and GitHub sends an email.
 
 The saved answers and the score above keep their own dates. They do not change with the daily data.
 
